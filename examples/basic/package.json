@@ -1,0 +1,17 @@
+{
+  "name": "@manim-web/example-basic",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build ."
+  },
+  "dependencies": {
+    "@manim-web/all": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "^7.2.4",
+    "typescript": "^5.9.3"
+  }
+}

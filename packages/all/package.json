@@ -1,0 +1,35 @@
+{
+  "name": "@manim-web/all",
+  "version": "0.1.0",
+  "description": "Convenience barrel package for the Manim-Web browser-native animation toolkit.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/daniyal-sh/manim-web.git",
+    "directory": "packages/all"
+  },
+  "bugs": {
+    "url": "https://github.com/daniyal-sh/manim-web/issues"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@manim-web/core": "workspace:*",
+    "@manim-web/export": "workspace:*",
+    "@manim-web/preview": "workspace:*",
+    "@manim-web/render-pixi": "workspace:*",
+    "@manim-web/render-three": "workspace:*",
+    "@manim-web/text": "workspace:*"
+  }
+}

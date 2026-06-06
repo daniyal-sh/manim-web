@@ -1,0 +1,19 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "composite": true,
+    "paths": {
+      "@manim-web/all": ["../../packages/all/src/index.ts"],
+      "@manim-web/core": ["../../packages/core/src/index.ts"],
+      "@manim-web/export": ["../../packages/export/src/index.ts"],
+      "@manim-web/preview": ["../../packages/preview/src/index.ts"],
+      "@manim-web/render-pixi": ["../../packages/render-pixi/src/index.ts"],
+      "@manim-web/render-three": ["../../packages/render-three/src/index.ts"],
+      "@manim-web/text": ["../../packages/text/src/index.ts"]
+    }
+  },
+  "references": [{ "path": "../../packages/all" }],
+  "include": ["src/**/*.ts"]
+}

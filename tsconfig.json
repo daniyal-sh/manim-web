@@ -1,0 +1,13 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/core" },
+    { "path": "packages/render-pixi" },
+    { "path": "packages/render-three" },
+    { "path": "packages/text" },
+    { "path": "packages/export" },
+    { "path": "packages/preview" },
+    { "path": "packages/all" },
+    { "path": "examples/basic" }
+  ]
+}

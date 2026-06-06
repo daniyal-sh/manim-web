@@ -1,0 +1,31 @@
+{
+  "name": "@manim-web/preview",
+  "version": "0.1.0",
+  "description": "Live browser preview controller for Manim-Web scenes.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/daniyal-sh/manim-web.git",
+    "directory": "packages/preview"
+  },
+  "bugs": {
+    "url": "https://github.com/daniyal-sh/manim-web/issues"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@manim-web/core": "workspace:*",
+    "@manim-web/render-pixi": "workspace:*"
+  }
+}

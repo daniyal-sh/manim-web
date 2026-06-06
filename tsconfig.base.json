@@ -1,0 +1,28 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "baseUrl": ".",
+    "paths": {
+      "@manim-web/core": ["packages/core/src/index.ts"],
+      "@manim-web/export": ["packages/export/src/index.ts"],
+      "@manim-web/preview": ["packages/preview/src/index.ts"],
+      "@manim-web/render-pixi": ["packages/render-pixi/src/index.ts"],
+      "@manim-web/render-three": ["packages/render-three/src/index.ts"],
+      "@manim-web/text": ["packages/text/src/index.ts"],
+      "@manim-web/all": ["packages/all/src/index.ts"]
+    },
+    "strict": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true
+  }
+}

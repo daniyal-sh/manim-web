@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "composite": true
+  },
+  "references": [
+    { "path": "../core" },
+    { "path": "../export" },
+    { "path": "../preview" },
+    { "path": "../render-pixi" },
+    { "path": "../render-three" },
+    { "path": "../text" }
+  ],
+  "include": ["src/**/*.ts"]
+}

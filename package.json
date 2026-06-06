@@ -1,0 +1,53 @@
+{
+  "name": "manim-web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Browser-native TypeScript animation engine inspired by ManimCE.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@10.30.3",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/daniyal-sh/manim-web.git"
+  },
+  "bugs": {
+    "url": "https://github.com/daniyal-sh/manim-web/issues"
+  },
+  "homepage": "https://github.com/daniyal-sh/manim-web#readme",
+  "keywords": [
+    "animation",
+    "browser",
+    "education",
+    "manim",
+    "math",
+    "typescript",
+    "visualization"
+  ],
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "build": "pnpm -r --filter \"./packages/**\" build",
+    "build:example": "pnpm --filter @manim-web/example-basic build",
+    "ci": "pnpm typecheck && pnpm test && pnpm build && pnpm build:example",
+    "test": "vitest run",
+    "typecheck": "tsc -b",
+    "dev:basic": "vite --host 127.0.0.1 examples/basic"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "@types/three": "^0.181.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.4",
+    "vitest": "^4.0.14"
+  },
+  "dependencies": {
+    "earcut": "^3.0.2",
+    "mathjax-full": "^3.2.2",
+    "mediabunny": "^1.25.0",
+    "pixi.js": "^8.14.3",
+    "polygon-clipping": "^0.15.7",
+    "three": "^0.181.2"
+  }
+}
