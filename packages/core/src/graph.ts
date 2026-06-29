@@ -48,6 +48,9 @@ export interface GraphEdgeConfig {
   stroke?: Color;
   strokeWidth?: number;
   stroke_width?: number;
+  weight?: number;
+  edgeWeight?: number;
+  edge_weight?: number;
   tipConfig?: ArrowTipConfig;
   tip_config?: ArrowTipConfig;
 }
@@ -94,6 +97,7 @@ export interface GraphEdgeMetadata {
   end: VertexId;
   index: number;
   directed: boolean;
+  weight?: number;
   sourcePosition?: Point3;
   targetPosition?: Point3;
   edge?: Mobject;
@@ -362,6 +366,8 @@ export class GenericGraph extends VGroup {
     const index = this.getEdgeIndex(start, end);
     if (index < 0) return undefined;
     const metadata: GraphEdgeMetadata = { start, end, index, directed: this.isDirected() };
+    const weight = this.getEdgeWeight(start, end);
+    if (weight !== undefined) metadata.weight = weight;
     const sourcePosition = this.getVertexPosition(start);
     const targetPosition = this.getVertexPosition(end);
     const edge = this.getEdge(start, end);
@@ -373,6 +379,17 @@ export class GenericGraph extends VGroup {
 
   get_edge_metadata(start: VertexId, end: VertexId): GraphEdgeMetadata | undefined {
     return this.getEdgeMetadata(start, end);
+  }
+
+  getEdgeWeight(start: VertexId, end: VertexId, directed = this.isDirected()): number | undefined {
+    const edge = this.findEdgeBetween(start, end, directed);
+    if (!edge) return undefined;
+    const config = edgeConfigFor(this.options.edgeConfig ?? this.options.edge_config, edge[0], edge[1]);
+    return config.weight ?? config.edgeWeight ?? config.edge_weight ?? 1;
+  }
+
+  get_edge_weight(start: VertexId, end: VertexId, directed = this.isDirected()): number | undefined {
+    return this.getEdgeWeight(start, end, directed);
   }
 
   getAllEdgeMetadata(): GraphEdgeMetadata[] {
@@ -1300,6 +1317,84 @@ export class GenericGraph extends VGroup {
 
   get_distance(start: VertexId, end: VertexId, directed = this.isDirected()): number | undefined {
     return this.getDistance(start, end, directed);
+  }
+
+  getWeightedDistanceMap(start: VertexId, directed = this.isDirected()): Map<VertexId, number> {
+    const distances = new Map<VertexId, number>();
+    if (!this.hasVertex(start)) return distances;
+    distances.set(start, 0);
+    const unsettled = new Set<VertexId>([start]);
+    while (unsettled.size > 0) {
+      const current = [...unsettled].sort((a, b) => (distances.get(a) ?? Infinity) - (distances.get(b) ?? Infinity))[0]!;
+      unsettled.delete(current);
+      const currentDistance = distances.get(current) ?? 0;
+      for (const neighbor of this.traversalNeighbors(current, directed)) {
+        const weight = this.getEdgeWeight(current, neighbor, directed) ?? 1;
+        if (!Number.isFinite(weight) || weight < 0) throw new Error(`Graph edge weights must be finite nonnegative numbers; received ${weight}.`);
+        const candidate = currentDistance + weight;
+        if (candidate + 1e-12 >= (distances.get(neighbor) ?? Infinity)) continue;
+        distances.set(neighbor, candidate);
+        unsettled.add(neighbor);
+      }
+    }
+    return distances;
+  }
+
+  get_weighted_distance_map(start: VertexId, directed = this.isDirected()): Map<VertexId, number> {
+    return this.getWeightedDistanceMap(start, directed);
+  }
+
+  getWeightedDistanceObject(start: VertexId, directed = this.isDirected()): Record<string, number> {
+    return Object.fromEntries([...this.getWeightedDistanceMap(start, directed)].map(([vertex, distance]) => [String(vertex), distance]));
+  }
+
+  get_weighted_distance_object(start: VertexId, directed = this.isDirected()): Record<string, number> {
+    return this.getWeightedDistanceObject(start, directed);
+  }
+
+  getWeightedDistance(start: VertexId, end: VertexId, directed = this.isDirected()): number | undefined {
+    return this.getWeightedDistanceMap(start, directed).get(end);
+  }
+
+  get_weighted_distance(start: VertexId, end: VertexId, directed = this.isDirected()): number | undefined {
+    return this.getWeightedDistance(start, end, directed);
+  }
+
+  getWeightedShortestPath(start: VertexId, end: VertexId, directed = this.isDirected()): VertexId[] | undefined {
+    if (!this.hasVertex(start) || !this.hasVertex(end)) return undefined;
+    if (start === end) return [start];
+    const distances = new Map<VertexId, number>([[start, 0]]);
+    const parents = new Map<VertexId, VertexId | undefined>([[start, undefined]]);
+    const unsettled = new Set<VertexId>([start]);
+    while (unsettled.size > 0) {
+      const current = [...unsettled].sort((a, b) => (distances.get(a) ?? Infinity) - (distances.get(b) ?? Infinity))[0]!;
+      unsettled.delete(current);
+      if (current === end) return reconstructPath(parents, start, end);
+      const currentDistance = distances.get(current) ?? 0;
+      for (const neighbor of this.traversalNeighbors(current, directed)) {
+        const weight = this.getEdgeWeight(current, neighbor, directed) ?? 1;
+        if (!Number.isFinite(weight) || weight < 0) throw new Error(`Graph edge weights must be finite nonnegative numbers; received ${weight}.`);
+        const candidate = currentDistance + weight;
+        if (candidate + 1e-12 >= (distances.get(neighbor) ?? Infinity)) continue;
+        distances.set(neighbor, candidate);
+        parents.set(neighbor, current);
+        unsettled.add(neighbor);
+      }
+    }
+    return undefined;
+  }
+
+  get_weighted_shortest_path(start: VertexId, end: VertexId, directed = this.isDirected()): VertexId[] | undefined {
+    return this.getWeightedShortestPath(start, end, directed);
+  }
+
+  getWeightedShortestPathEdges(start: VertexId, end: VertexId, directed = this.isDirected()): Edge[] | undefined {
+    const path = this.getWeightedShortestPath(start, end, directed);
+    return path ? this.getPathEdges(path, directed) : undefined;
+  }
+
+  get_weighted_shortest_path_edges(start: VertexId, end: VertexId, directed = this.isDirected()): Edge[] | undefined {
+    return this.getWeightedShortestPathEdges(start, end, directed);
   }
 
   getAllPairsDistanceObject(directed = this.isDirected()): Record<string, Record<string, number>> {
@@ -2402,9 +2497,9 @@ function vertexConfigFor(config: GraphOptions["vertexConfig"], vertex: VertexId)
 
 function edgeConfigFor(config: GraphOptions["edgeConfig"], start: VertexId, end: VertexId): GraphEdgeConfig {
   if (!config) return {};
-  if ("stroke" in config || "strokeWidth" in config || "stroke_width" in config || "tipConfig" in config || "tip_config" in config) return config as GraphEdgeConfig;
+  if ("stroke" in config || "strokeWidth" in config || "stroke_width" in config || "weight" in config || "edgeWeight" in config || "edge_weight" in config || "tipConfig" in config || "tip_config" in config) return config as GraphEdgeConfig;
   const keyed = config as Partial<Record<string, GraphEdgeConfig>>;
-  return keyed[edgeKey(start, end)] ?? keyed[`${String(start)}-${String(end)}`] ?? {};
+  return keyed[edgeKey(start, end)] ?? keyed[`${String(start)}-${String(end)}`] ?? keyed[`${String(start)},${String(end)}`] ?? keyed[`${String(start)}->${String(end)}`] ?? {};
 }
 
 function extractAddVerticesOptions(items: Array<VertexId | GraphAddVerticesOptions>): GraphAddVerticesOptions {

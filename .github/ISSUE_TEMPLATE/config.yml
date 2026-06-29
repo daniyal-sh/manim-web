@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Manim-Web parity matrix
+    url: https://github.com/daniyal-sh/manim-web/blob/main/docs/parity-matrix.md
+    about: Check current ManimCE compatibility status before filing a parity request.

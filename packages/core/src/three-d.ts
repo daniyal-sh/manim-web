@@ -27,7 +27,20 @@ export interface SurfaceOptions {
   emissive?: Color;
   emissiveIntensity?: number;
   emissive_intensity?: number;
+  specular?: Color;
+  specularIntensity?: number;
+  specular_intensity?: number;
+  clearcoat?: number;
+  clearcoatRoughness?: number;
+  clearcoat_roughness?: number;
+  reflectivity?: number;
+  ior?: number;
+  transmission?: number;
   shade?: boolean;
+  castShadow?: boolean;
+  cast_shadow?: boolean;
+  receiveShadow?: boolean;
+  receive_shadow?: boolean;
 }
 
 export type SurfaceColorScale = readonly Color[] | readonly (readonly [Color, number])[];
@@ -358,6 +371,7 @@ export class ThreeDScene extends Scene {
   private readonly illusionCameraRotations: Array<{ start: number; end?: number; rate: number; originPhi: number; originTheta: number }> = [];
   private ambientLight: ThreeDLight = { type: "ambient", color: "#ffffff", intensity: 0.6 };
   private readonly directionalLights: ThreeDLight[] = [{ type: "directional", color: "#ffffff", intensity: 0.8, position: [3, -4, 6] }];
+  private readonly pointLights: ThreeDLight[] = [];
   private defaultAngledCameraOrientation: ThreeDCameraState = defaultCameraState();
   private readonly fixedOrientationMobjectIds = new Set<string>();
 
@@ -592,8 +606,32 @@ export class ThreeDScene extends Scene {
     return this.clearDirectionalLights();
   }
 
+  addPointLight(position: VectorLike = [0, 0, 4], color: Color = "#ffffff", intensity = 1, distance = 0, decay = 2): this {
+    this.pointLights.push({ type: "point", color, intensity, position: point(position), distance, decay });
+    this.clearFrameCache();
+    return this;
+  }
+
+  add_point_light(position: VectorLike = [0, 0, 4], color: Color = "#ffffff", intensity = 1, distance = 0, decay = 2): this {
+    return this.addPointLight(position, color, intensity, distance, decay);
+  }
+
+  clearPointLights(): this {
+    this.pointLights.length = 0;
+    this.clearFrameCache();
+    return this;
+  }
+
+  clear_point_lights(): this {
+    return this.clearPointLights();
+  }
+
   getThreeDLights(): ThreeDLight[] {
-    return [{ ...this.ambientLight }, ...this.directionalLights.map((light) => ({ ...light, ...(light.position ? { position: point(light.position) } : {}) }))];
+    return [
+      { ...this.ambientLight },
+      ...this.directionalLights.map(cloneThreeDLight),
+      ...this.pointLights.map(cloneThreeDLight)
+    ];
   }
 
   get_three_d_lights(): ThreeDLight[] {
@@ -725,6 +763,10 @@ function cloneCameraState(state: ThreeDCameraState): ThreeDCameraState {
   return { ...state, frameCenter: point(state.frameCenter) };
 }
 
+function cloneThreeDLight(light: ThreeDLight): ThreeDLight {
+  return { ...light, ...(light.position ? { position: point(light.position) } : {}) };
+}
+
 function rotationMatrixX(angle: number): Matrix3 {
   const cosine = Math.cos(angle);
   const sine = Math.sin(angle);
@@ -755,6 +797,13 @@ function normalizeSurfaceMaterial(options: SurfaceOptions): SurfaceMaterial {
     metalness: options.metalness ?? 0,
     emissive: options.emissive ?? "#000000",
     emissiveIntensity: options.emissiveIntensity ?? options.emissive_intensity ?? 0,
+    ...(options.specular ? { specular: options.specular } : {}),
+    ...(options.specularIntensity !== undefined || options.specular_intensity !== undefined ? { specularIntensity: options.specularIntensity ?? options.specular_intensity } : {}),
+    ...(options.clearcoat !== undefined ? { clearcoat: options.clearcoat } : {}),
+    ...(options.clearcoatRoughness !== undefined || options.clearcoat_roughness !== undefined ? { clearcoatRoughness: options.clearcoatRoughness ?? options.clearcoat_roughness } : {}),
+    ...(options.reflectivity !== undefined ? { reflectivity: options.reflectivity } : {}),
+    ...(options.ior !== undefined ? { ior: options.ior } : {}),
+    ...(options.transmission !== undefined ? { transmission: options.transmission } : {}),
     shade: options.shade ?? true
   };
   return material;
@@ -836,6 +885,8 @@ export class Surface extends Mobject {
   faceColors: Color[] | null = null;
   wireframe: boolean;
   material: SurfaceMaterial;
+  castShadow: boolean;
+  receiveShadow: boolean;
 
   constructor(
     readonly uvFunc: (u: number, v: number) => VectorLike,
@@ -848,6 +899,8 @@ export class Surface extends Mobject {
     this.opacity = options.opacity ?? options.fillOpacity ?? options.fill_opacity ?? 1;
     this.wireframe = options.wireframe ?? false;
     this.material = normalizeSurfaceMaterial(options);
+    this.castShadow = options.castShadow ?? options.cast_shadow ?? false;
+    this.receiveShadow = options.receiveShadow ?? options.receive_shadow ?? false;
     const [uCount, vCount] = normalizeSurfaceResolution(options.resolution);
     this.resolution = [uCount, vCount];
     for (let uIndex = 0; uIndex <= uCount; uIndex += 1) {
@@ -934,6 +987,8 @@ export class Surface extends Mobject {
         opacity: this.opacity,
         wireframe: this.wireframe,
         material: { ...this.material },
+        castShadow: this.castShadow,
+        receiveShadow: this.receiveShadow,
         zIndex: this.zIndex
       },
       ...super.toRenderCommands()
@@ -1059,6 +1114,50 @@ export class Surface extends Mobject {
 
   get_material(): SurfaceMaterial {
     return this.getMaterial();
+  }
+
+  setShadows(castShadow = true, receiveShadow = castShadow): this {
+    this.castShadow = castShadow;
+    this.receiveShadow = receiveShadow;
+    return this;
+  }
+
+  set_shadows(cast_shadow = true, receive_shadow = cast_shadow): this {
+    return this.setShadows(cast_shadow, receive_shadow);
+  }
+
+  setCastShadow(castShadow = true): this {
+    this.castShadow = castShadow;
+    return this;
+  }
+
+  set_cast_shadow(cast_shadow = true): this {
+    return this.setCastShadow(cast_shadow);
+  }
+
+  getCastShadow(): boolean {
+    return this.castShadow;
+  }
+
+  get_cast_shadow(): boolean {
+    return this.getCastShadow();
+  }
+
+  setReceiveShadow(receiveShadow = true): this {
+    this.receiveShadow = receiveShadow;
+    return this;
+  }
+
+  set_receive_shadow(receive_shadow = true): this {
+    return this.setReceiveShadow(receive_shadow);
+  }
+
+  getReceiveShadow(): boolean {
+    return this.receiveShadow;
+  }
+
+  get_receive_shadow(): boolean {
+    return this.getReceiveShadow();
   }
 
   protected transformPoint3(local: VectorLike): Point3 {

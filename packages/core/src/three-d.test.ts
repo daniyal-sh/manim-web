@@ -51,6 +51,48 @@ describe("3D mobjects", () => {
     expect(surface.set_material({ roughness: 0.8, shade: false }).get_material()).toMatchObject({ roughness: 0.8, shade: false });
   });
 
+  it("carries richer browser-native material and shadow metadata on surfaces", () => {
+    const surface = new Surface((u, v) => [u, v, 0], [0, 1], [0, 1], {
+      resolution: [1, 1],
+      specular: "#ffffff",
+      specular_intensity: 0.75,
+      clearcoat: 0.5,
+      clearcoat_roughness: 0.25,
+      reflectivity: 0.4,
+      ior: 1.35,
+      transmission: 0.2,
+      cast_shadow: true
+    }).set_receive_shadow(true);
+
+    expect(surface.get_material()).toMatchObject({
+      specular: "#ffffff",
+      specularIntensity: 0.75,
+      clearcoat: 0.5,
+      clearcoatRoughness: 0.25,
+      reflectivity: 0.4,
+      ior: 1.35,
+      transmission: 0.2
+    });
+    expect(surface.get_cast_shadow()).toBe(true);
+    expect(surface.get_receive_shadow()).toBe(true);
+    expect(surface.set_shadows(false, true).getCastShadow()).toBe(false);
+
+    expect(surface.toRenderCommands()[0]).toMatchObject({
+      type: "surface",
+      material: {
+        specular: "#ffffff",
+        specularIntensity: 0.75,
+        clearcoat: 0.5,
+        clearcoatRoughness: 0.25,
+        reflectivity: 0.4,
+        ior: 1.35,
+        transmission: 0.2
+      },
+      castShadow: false,
+      receiveShadow: true
+    });
+  });
+
   it("creates common 3D solids", () => {
     const sphere = new Sphere(1, { resolution: [8, 8] });
     const cube = new Cube(2);
@@ -539,15 +581,26 @@ describe("3D mobjects", () => {
       .set_ambient_light("#222222", 0.25)
       .clear_directional_lights()
       .add_directional_light([1, 2, 3], "#ff0000", 0.75)
+      .add_point_light([4, 5, 6], "#00ff00", 1.5, 12, 1.25)
       .add(new Cube(1));
     const lights = scene.get_three_d_lights();
     const frame = scene.currentFrame();
 
     expect(lights).toEqual([
       { type: "ambient", color: "#222222", intensity: 0.25 },
-      { type: "directional", color: "#ff0000", intensity: 0.75, position: [1, 2, 3] }
+      { type: "directional", color: "#ff0000", intensity: 0.75, position: [1, 2, 3] },
+      { type: "point", color: "#00ff00", intensity: 1.5, position: [4, 5, 6], distance: 12, decay: 1.25 }
     ]);
     expect(frame.threeDLights).toEqual(lights);
+
+    const copied = scene.getThreeDLights();
+    copied[2]!.position![0] = 999;
+    expect(scene.get_three_d_lights()[2]!.position).toEqual([4, 5, 6]);
+
+    expect(scene.clear_point_lights().get_three_d_lights()).toEqual([
+      { type: "ambient", color: "#222222", intensity: 0.25 },
+      { type: "directional", color: "#ff0000", intensity: 0.75, position: [1, 2, 3] }
+    ]);
   });
 
   it("provides SpecialThreeDScene camera, axes, and sphere factories", () => {

@@ -169,6 +169,39 @@ export class ValueTracker extends Mobject {
     return this.interpolateValue(target, alpha);
   }
 
+  getAlpha(minValue: number, maxValue: number): number {
+    const span = maxValue - minValue;
+    return Math.abs(span) <= 1e-12 ? 0 : (this.value - minValue) / span;
+  }
+
+  get_alpha(min_value: number, max_value: number): number {
+    return this.getAlpha(min_value, max_value);
+  }
+
+  getClampedAlpha(minValue: number, maxValue: number): number {
+    return Math.max(0, Math.min(1, this.getAlpha(minValue, maxValue)));
+  }
+
+  get_clamped_alpha(min_value: number, max_value: number): number {
+    return this.getClampedAlpha(min_value, max_value);
+  }
+
+  setValueFromAlpha(alpha: number, minValue: number, maxValue: number): this {
+    return this.setValue(minValue + (maxValue - minValue) * alpha);
+  }
+
+  set_value_from_alpha(alpha: number, min_value: number, max_value: number): this {
+    return this.setValueFromAlpha(alpha, min_value, max_value);
+  }
+
+  copyWithAlpha(alpha: number, minValue: number, maxValue: number): ValueTracker {
+    return this.copyWithValue(minValue + (maxValue - minValue) * alpha);
+  }
+
+  copy_with_alpha(alpha: number, min_value: number, max_value: number): ValueTracker {
+    return this.copyWithAlpha(alpha, min_value, max_value);
+  }
+
   isFinite(): boolean {
     return Number.isFinite(this.value);
   }
@@ -383,6 +416,48 @@ export class ComplexValueTracker extends Mobject {
 
   interpolate_value(target: ComplexLike, alpha: number): ComplexValue {
     return this.interpolateValue(target, alpha);
+  }
+
+  getAlpha(start: ComplexLike, end: ComplexLike): number {
+    const a = toComplex(start);
+    const b = toComplex(end);
+    const dx = b.re - a.re;
+    const dy = b.im - a.im;
+    const denominator = dx * dx + dy * dy;
+    if (denominator <= 1e-24) return 0;
+    return ((this.complexValue.re - a.re) * dx + (this.complexValue.im - a.im) * dy) / denominator;
+  }
+
+  get_alpha(start: ComplexLike, end: ComplexLike): number {
+    return this.getAlpha(start, end);
+  }
+
+  getClampedAlpha(start: ComplexLike, end: ComplexLike): number {
+    return Math.max(0, Math.min(1, this.getAlpha(start, end)));
+  }
+
+  get_clamped_alpha(start: ComplexLike, end: ComplexLike): number {
+    return this.getClampedAlpha(start, end);
+  }
+
+  setValueFromAlpha(alpha: number, start: ComplexLike, end: ComplexLike): this {
+    const a = toComplex(start);
+    const b = toComplex(end);
+    return this.setValue({ re: a.re + (b.re - a.re) * alpha, im: a.im + (b.im - a.im) * alpha });
+  }
+
+  set_value_from_alpha(alpha: number, start: ComplexLike, end: ComplexLike): this {
+    return this.setValueFromAlpha(alpha, start, end);
+  }
+
+  copyWithAlpha(alpha: number, start: ComplexLike, end: ComplexLike): ComplexValueTracker {
+    const a = toComplex(start);
+    const b = toComplex(end);
+    return this.copyWithValue({ re: a.re + (b.re - a.re) * alpha, im: a.im + (b.im - a.im) * alpha });
+  }
+
+  copy_with_alpha(alpha: number, start: ComplexLike, end: ComplexLike): ComplexValueTracker {
+    return this.copyWithAlpha(alpha, start, end);
   }
 
   isFinite(): boolean {

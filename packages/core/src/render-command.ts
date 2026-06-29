@@ -86,6 +86,8 @@ export type RenderCommand =
       opacity: number;
       wireframe: boolean;
       material?: SurfaceMaterial;
+      castShadow?: boolean;
+      receiveShadow?: boolean;
       zIndex: number;
       fixedOrientation?: boolean;
       fixedInFrame?: boolean;
@@ -110,14 +112,23 @@ export interface SurfaceMaterial {
   metalness?: number;
   emissive?: string;
   emissiveIntensity?: number;
+  specular?: string;
+  specularIntensity?: number;
+  clearcoat?: number;
+  clearcoatRoughness?: number;
+  reflectivity?: number;
+  ior?: number;
+  transmission?: number;
   shade?: boolean;
 }
 
 export interface ThreeDLight {
-  type: "ambient" | "directional";
+  type: "ambient" | "directional" | "point";
   color: string;
   intensity: number;
   position?: Point3;
+  distance?: number;
+  decay?: number;
 }
 
 export interface RenderFrame {

@@ -8,10 +8,16 @@ dist/
 coverage/
 .vitest/
 .vite/
+.turbo/
+.cache/
+playwright-report/
+test-results/
 *.tsbuildinfo
 
 # Local preview/runtime artifacts
 artifacts/
+screenshots/
+recordings/
 *.log
 *.pid
 
@@ -19,6 +25,7 @@ artifacts/
 .env
 .env.*
 !.env.example
+.npmrc
 .DS_Store
 Thumbs.db
 .idea/

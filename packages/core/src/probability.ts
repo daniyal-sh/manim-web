@@ -32,6 +32,7 @@ export interface SampleSpaceDivisionOptions {
 export class SampleSpace extends VGroup {
   readonly background: Rectangle;
   readonly parts: Rectangle[] = [];
+  readonly subparts = new Map<number, Rectangle[]>();
   readonly labels: Text[] = [];
   readonly braceLabelGroups: VGroup[] = [];
   readonly partProbabilities: number[] = [];
@@ -252,6 +253,91 @@ export class SampleSpace extends VGroup {
     return this.setPartOpacities(opacities);
   }
 
+  dividePart(index: number, probabilities: readonly number[] | SampleSpaceDivisionOptions, direction: SampleSpaceDivision = this.division ?? "vertical", colors: readonly string[] = []): Rectangle[] {
+    const part = this.getPart(index);
+    if (!part) return [];
+    const previous = this.subparts.get(index) ?? [];
+    this.remove(...previous);
+    const division = sampleSpaceDivisionArgs(probabilities, colors);
+    const normalized = normalizeProbabilities(division.probabilities);
+    const box = part.getBoundingBox();
+    const created: Rectangle[] = [];
+    if (direction === "horizontal") {
+      let y = box.max[1];
+      normalized.forEach((probability, partIndex) => {
+        const height = box.height * probability;
+        const rect = new Rectangle(box.width, height, { fill: division.colors[partIndex] ?? part.fill ?? BLUE, stroke: WHITE, opacity: part.opacity }).moveTo([box.center[0], y - height / 2, box.center[2] + 1e-6]);
+        y -= height;
+        created.push(rect);
+      });
+    } else {
+      let x = box.min[0];
+      normalized.forEach((probability, partIndex) => {
+        const width = box.width * probability;
+        const rect = new Rectangle(width, box.height, { fill: division.colors[partIndex] ?? part.fill ?? BLUE, stroke: WHITE, opacity: part.opacity }).moveTo([x + width / 2, box.center[1], box.center[2] + 1e-6]);
+        x += width;
+        created.push(rect);
+      });
+    }
+    this.subparts.set(index, created);
+    this.add(...created);
+    return [...created];
+  }
+
+  divide_part(index: number, probabilities: readonly number[] | SampleSpaceDivisionOptions, direction: SampleSpaceDivision = this.division ?? "vertical", colors: readonly string[] = []): Rectangle[] {
+    return this.dividePart(index, probabilities, direction, colors);
+  }
+
+  dividePartHorizontally(index: number, probabilities: readonly number[] | SampleSpaceDivisionOptions, colors: readonly string[] = []): Rectangle[] {
+    return this.dividePart(index, probabilities, "horizontal", colors);
+  }
+
+  divide_part_horizontally(index: number, probabilities: readonly number[] | SampleSpaceDivisionOptions, colors: readonly string[] = []): Rectangle[] {
+    return this.dividePartHorizontally(index, probabilities, colors);
+  }
+
+  dividePartVertically(index: number, probabilities: readonly number[] | SampleSpaceDivisionOptions, colors: readonly string[] = []): Rectangle[] {
+    return this.dividePart(index, probabilities, "vertical", colors);
+  }
+
+  divide_part_vertically(index: number, probabilities: readonly number[] | SampleSpaceDivisionOptions, colors: readonly string[] = []): Rectangle[] {
+    return this.dividePartVertically(index, probabilities, colors);
+  }
+
+  getSubparts(index?: number): Rectangle[] {
+    if (index !== undefined) return [...(this.subparts.get(index) ?? [])];
+    return [...this.subparts.values()].flat();
+  }
+
+  get_subparts(index?: number): Rectangle[] {
+    return this.getSubparts(index);
+  }
+
+  getSubpart(parentIndex: number, subpartIndex: number): Rectangle | undefined {
+    return this.subparts.get(parentIndex)?.[subpartIndex - 1];
+  }
+
+  get_subpart(parent_index: number, subpart_index: number): Rectangle | undefined {
+    return this.getSubpart(parent_index, subpart_index);
+  }
+
+  clearSubdivisions(index?: number): this {
+    if (index !== undefined) {
+      const subparts = this.subparts.get(index) ?? [];
+      this.remove(...subparts);
+      this.subparts.delete(index);
+      return this;
+    }
+    const all = this.getSubparts();
+    this.remove(...all);
+    this.subparts.clear();
+    return this;
+  }
+
+  clear_subdivisions(index?: number): this {
+    return this.clearSubdivisions(index);
+  }
+
   addLabels(labels: readonly (string | Text)[], options: SampleSpaceLabelOptions = {}): this {
     this.remove(...this.labels);
     this.labels.length = 0;
@@ -444,8 +530,9 @@ export class SampleSpace extends VGroup {
   }
 
   clearDivisions(): this {
-    this.remove(...this.parts, ...this.labels, ...this.braceLabelGroups);
+    this.remove(...this.parts, ...this.getSubparts(), ...this.labels, ...this.braceLabelGroups);
     this.parts.length = 0;
+    this.subparts.clear();
     this.labels.length = 0;
     this.braceLabelGroups.length = 0;
     this.partProbabilities.length = 0;

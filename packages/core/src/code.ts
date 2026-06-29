@@ -31,11 +31,20 @@ export interface CodeLineSpan {
   number?: Text;
 }
 
+export interface CodeHighlightSpan {
+  lineNumber: number;
+  startColumn: number;
+  endColumn: number;
+  text: string;
+  highlight: Rectangle;
+}
+
 export class Code extends VGroup {
   readonly lines: Text[] = [];
   readonly lineNumbers: Text[] = [];
   readonly highlights: Rectangle[] = [];
   readonly highlightedLineNumbers: number[] = [];
+  readonly highlightedSpans: CodeHighlightSpan[] = [];
   readonly background: Rectangle;
   private readonly rawLines: string[];
 
@@ -445,6 +454,45 @@ export class Code extends VGroup {
     return this.highlightLines(lines, color, opacity);
   }
 
+  highlightLineSpan(lineNumber: number, startColumn: number, endColumn: number, color: Color = "#ffff00", opacity = 0.25): this {
+    const span = this.createSpanHighlight(lineNumber, startColumn, endColumn, color, opacity);
+    if (!span) return this;
+    this.highlightedSpans.push(span);
+    this.highlights.push(span.highlight);
+    this.insert(1, span.highlight);
+    return this;
+  }
+
+  highlight_line_span(line_number: number, start_column: number, end_column: number, color: Color = "#ffff00", opacity = 0.25): this {
+    return this.highlightLineSpan(line_number, start_column, end_column, color, opacity);
+  }
+
+  highlightTextSpan(text: string, occurrence = 1, color: Color = "#ffff00", opacity = 0.25): this {
+    const location = this.findTextOccurrence(text, occurrence);
+    return location ? this.highlightLineSpan(location.lineNumber, location.startColumn, location.endColumn, color, opacity) : this;
+  }
+
+  highlight_text_span(text: string, occurrence = 1, color: Color = "#ffff00", opacity = 0.25): this {
+    return this.highlightTextSpan(text, occurrence, color, opacity);
+  }
+
+  highlightAllTextSpans(text: string, color: Color = "#ffff00", opacity = 0.25): this {
+    for (const location of this.findAllTextOccurrences(text)) this.highlightLineSpan(location.lineNumber, location.startColumn, location.endColumn, color, opacity);
+    return this;
+  }
+
+  highlight_all_text_spans(text: string, color: Color = "#ffff00", opacity = 0.25): this {
+    return this.highlightAllTextSpans(text, color, opacity);
+  }
+
+  getHighlightedSpans(): CodeHighlightSpan[] {
+    return this.highlightedSpans.map((span) => ({ ...span }));
+  }
+
+  get_highlighted_spans(): CodeHighlightSpan[] {
+    return this.getHighlightedSpans();
+  }
+
   getHighlightedLines(): Rectangle[] {
     return [...this.highlights];
   }
@@ -489,11 +537,50 @@ export class Code extends VGroup {
     this.remove(...this.highlights);
     this.highlights.length = 0;
     this.highlightedLineNumbers.length = 0;
+    this.highlightedSpans.length = 0;
     return this;
   }
 
   remove_highlights(): this {
     return this.removeHighlights();
+  }
+
+  private createSpanHighlight(lineNumber: number, startColumn: number, endColumn: number, color: Color, opacity: number): CodeHighlightSpan | undefined {
+    const text = this.getLineText(lineNumber);
+    const line = this.getLine(lineNumber);
+    if (!line || text === undefined) return undefined;
+    const start = Math.max(0, Math.min(text.length, Math.floor(startColumn)));
+    const end = Math.max(start, Math.min(text.length, Math.floor(endColumn)));
+    if (end <= start) return undefined;
+    const lineBox = line.getBoundingBox();
+    const charWidth = text.length > 0 ? lineBox.width / text.length : this.getFontSize() / 90;
+    const width = Math.max(charWidth, (end - start) * charWidth);
+    const centerX = lineBox.min[0] + start * charWidth + width / 2;
+    const highlight = new Rectangle(width, lineBox.height * 1.35, { fill: color, stroke: null, opacity }).moveTo([centerX, line.getCenter()[1], 0]);
+    return { lineNumber, startColumn: start, endColumn: end, text: text.slice(start, end), highlight };
+  }
+
+  private findTextOccurrence(text: string, occurrence: number): { lineNumber: number; startColumn: number; endColumn: number } | undefined {
+    if (text.length === 0 || occurrence < 1) return undefined;
+    let seen = 0;
+    for (const location of this.findAllTextOccurrences(text)) {
+      seen += 1;
+      if (seen === occurrence) return location;
+    }
+    return undefined;
+  }
+
+  private findAllTextOccurrences(text: string): Array<{ lineNumber: number; startColumn: number; endColumn: number }> {
+    if (text.length === 0) return [];
+    const locations: Array<{ lineNumber: number; startColumn: number; endColumn: number }> = [];
+    this.rawLines.forEach((line, lineIndex) => {
+      let start = line.indexOf(text);
+      while (start >= 0) {
+        locations.push({ lineNumber: lineIndex + 1, startColumn: start, endColumn: start + text.length });
+        start = line.indexOf(text, start + Math.max(1, text.length));
+      }
+    });
+    return locations;
   }
 }
 

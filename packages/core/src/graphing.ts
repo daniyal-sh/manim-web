@@ -1862,6 +1862,72 @@ export class BarChart extends VGroup {
     return this.getBarValueRatios();
   }
 
+  getBarTotal(): number {
+    return this.values.reduce((sum, value) => sum + value, 0);
+  }
+
+  get_bar_total(): number {
+    return this.getBarTotal();
+  }
+
+  getBarMean(): number | undefined {
+    return this.values.length > 0 ? this.getBarTotal() / this.values.length : undefined;
+  }
+
+  get_bar_mean(): number | undefined {
+    return this.getBarMean();
+  }
+
+  getBarPercentages(): number[] {
+    const total = this.getBarTotal();
+    return total === 0 ? this.values.map(() => 0) : this.values.map((value) => value / total);
+  }
+
+  get_bar_percentages(): number[] {
+    return this.getBarPercentages();
+  }
+
+  getCumulativeBarValues(): number[] {
+    let total = 0;
+    return this.values.map((value) => {
+      total += value;
+      return total;
+    });
+  }
+
+  get_cumulative_bar_values(): number[] {
+    return this.getCumulativeBarValues();
+  }
+
+  getSortedBarIndices(descending = true): number[] {
+    return this.values
+      .map((value, index) => ({ value, index: index + 1 }))
+      .sort((a, b) => descending ? b.value - a.value || a.index - b.index : a.value - b.value || a.index - b.index)
+      .map((entry) => entry.index);
+  }
+
+  get_sorted_bar_indices(descending = true): number[] {
+    return this.getSortedBarIndices(descending);
+  }
+
+  getBarRank(index: number, descending = true): number | undefined {
+    const rank = this.getSortedBarIndices(descending).indexOf(index);
+    return rank >= 0 ? rank + 1 : undefined;
+  }
+
+  get_bar_rank(index: number, descending = true): number | undefined {
+    return this.getBarRank(index, descending);
+  }
+
+  getBarRankByLabel(labelText: string, descending = true): number | undefined {
+    const index = this.indexOfLabel(labelText);
+    return index >= 1 ? this.getBarRank(index, descending) : undefined;
+  }
+
+  get_bar_rank_by_label(labelText: string, descending = true): number | undefined {
+    return this.getBarRankByLabel(labelText, descending);
+  }
+
   getBarCount(): number {
     return this.bars.length;
   }

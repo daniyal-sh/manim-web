@@ -180,6 +180,39 @@ export class DecimalNumber extends Text {
     return this.incrementValue(delta);
   }
 
+  getAlpha(minValue: number, maxValue: number): number {
+    const span = maxValue - minValue;
+    return Math.abs(span) <= 1e-12 ? 0 : (this.value - minValue) / span;
+  }
+
+  get_alpha(min_value: number, max_value: number): number {
+    return this.getAlpha(min_value, max_value);
+  }
+
+  getClampedAlpha(minValue: number, maxValue: number): number {
+    return Math.max(0, Math.min(1, this.getAlpha(minValue, maxValue)));
+  }
+
+  get_clamped_alpha(min_value: number, max_value: number): number {
+    return this.getClampedAlpha(min_value, max_value);
+  }
+
+  setValueFromAlpha(alpha: number, minValue: number, maxValue: number): this {
+    return this.setValue(minValue + (maxValue - minValue) * alpha);
+  }
+
+  set_value_from_alpha(alpha: number, min_value: number, max_value: number): this {
+    return this.setValueFromAlpha(alpha, min_value, max_value);
+  }
+
+  copyWithAlpha(alpha: number, minValue: number, maxValue: number): DecimalNumber {
+    return this.copyWithValue(minValue + (maxValue - minValue) * alpha);
+  }
+
+  copy_with_alpha(alpha: number, min_value: number, max_value: number): DecimalNumber {
+    return this.copyWithAlpha(alpha, min_value, max_value);
+  }
+
   setNumDecimalPlaces(numDecimalPlaces: number): this {
     (this.numberOptions as DecimalNumberOptions).numDecimalPlaces = numDecimalPlaces;
     (this.numberOptions as DecimalNumberOptions).num_decimal_places = numDecimalPlaces;

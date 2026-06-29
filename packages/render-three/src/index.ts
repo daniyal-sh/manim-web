@@ -12,10 +12,12 @@ import {
   LineBasicMaterial,
   Mesh,
   MeshBasicMaterial,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   NearestFilter,
   Path,
   PerspectiveCamera,
+  PointLight,
   Points,
   PointsMaterial,
   Shape,
@@ -156,21 +158,31 @@ export class ThreeSceneRenderer {
       if (expanded.indices) geometry.setIndex(expanded.indices);
       if (expanded.colors) geometry.setAttribute("color", new BufferAttribute(new Float32Array(expanded.colors.flatMap(normalizedRgb)), 3));
       geometry.computeVertexNormals();
-      const material = new MeshStandardMaterial({
+      const materialOptions = {
         color: expanded.colors ? "#ffffff" : command.fill,
         vertexColors: Boolean(expanded.colors),
         opacity: command.opacity,
-        transparent: command.opacity < 1,
+        transparent: command.opacity < 1 || Boolean(command.material?.transmission && command.material.transmission > 0),
         wireframe: command.wireframe,
         roughness: command.material?.roughness ?? 0.55,
         metalness: command.material?.metalness ?? 0,
         emissive: command.material?.emissive ?? "#000000",
         emissiveIntensity: command.material?.emissiveIntensity ?? 0,
+        ...(command.material?.specular ? { specularColor: command.material.specular } : {}),
+        ...(command.material?.specularIntensity !== undefined ? { specularIntensity: command.material.specularIntensity } : {}),
+        ...(command.material?.clearcoat !== undefined ? { clearcoat: command.material.clearcoat } : {}),
+        ...(command.material?.clearcoatRoughness !== undefined ? { clearcoatRoughness: command.material.clearcoatRoughness } : {}),
+        ...(command.material?.reflectivity !== undefined ? { reflectivity: command.material.reflectivity } : {}),
+        ...(command.material?.ior !== undefined ? { ior: command.material.ior } : {}),
+        ...(command.material?.transmission !== undefined ? { transmission: command.material.transmission } : {}),
         flatShading: command.material?.shade === false,
         depthTest: !command.fixedInFrame,
         side: DoubleSide
-      });
+      };
+      const material = hasPhysicalMaterialOptions(command.material) ? new MeshPhysicalMaterial(materialOptions) : new MeshStandardMaterial(materialOptions);
       const mesh = new Mesh(geometry, material);
+      mesh.castShadow = command.castShadow ?? false;
+      mesh.receiveShadow = command.receiveShadow ?? false;
       applyCameraRelativeTransform(mesh, command, expanded.vertices, this.camera, this.fixedPlaneDistance);
       mesh.userData["manimWebDynamic"] = true;
       (command.fixedInFrame ? this.camera : this.scene).add(mesh);
@@ -229,12 +241,30 @@ export class ThreeSceneRenderer {
       this.scene.remove(child);
     }
     for (const light of lights) {
-      const instance = light.type === "ambient" ? new AmbientLight(new Color(light.color), light.intensity) : new DirectionalLight(new Color(light.color), light.intensity);
+      const instance =
+        light.type === "ambient"
+          ? new AmbientLight(new Color(light.color), light.intensity)
+          : light.type === "point"
+            ? new PointLight(new Color(light.color), light.intensity, light.distance ?? 0, light.decay ?? 2)
+            : new DirectionalLight(new Color(light.color), light.intensity);
       instance.userData["manimWebLight"] = true;
-      if (light.type === "directional" && light.position) instance.position.set(light.position[0], light.position[1], light.position[2]);
+      if ((light.type === "directional" || light.type === "point") && light.position) instance.position.set(light.position[0], light.position[1], light.position[2]);
       this.scene.add(instance);
     }
   }
+}
+
+function hasPhysicalMaterialOptions(material: Extract<RenderCommand, { type: "surface" }>["material"]): boolean {
+  return Boolean(
+    material &&
+    (material.specular ||
+      material.specularIntensity !== undefined ||
+      material.clearcoat !== undefined ||
+      material.clearcoatRoughness !== undefined ||
+      material.reflectivity !== undefined ||
+      material.ior !== undefined ||
+      material.transmission !== undefined)
+  );
 }
 
 function expandSurfaceGeometry(command: Extract<RenderCommand, { type: "surface" }>): {

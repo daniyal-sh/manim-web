@@ -83,6 +83,10 @@ vi.mock("three", async () => {
       dispose = vi.fn();
       constructor(readonly options: any) {}
     },
+    MeshPhysicalMaterial: class {
+      dispose = vi.fn();
+      constructor(readonly options: any) {}
+    },
     MeshBasicMaterial: class {
       dispose = vi.fn();
       constructor(readonly options: any) {}
@@ -122,6 +126,11 @@ vi.mock("three", async () => {
         readonly near: number,
         readonly far: number
       ) {
+        super();
+      }
+    },
+    PointLight: class extends Object3D {
+      constructor(readonly color?: any, readonly intensity?: number, readonly distance?: number, readonly decay?: number) {
         super();
       }
     },
@@ -214,7 +223,8 @@ describe("ThreeSceneRenderer", () => {
       ...new Scene().add(cube).currentFrame(),
       threeDLights: [
         { type: "ambient" as const, color: "#222222", intensity: 0.2 },
-        { type: "directional" as const, color: "#ffffff", intensity: 1, position: [1, 2, 3] as const }
+        { type: "directional" as const, color: "#ffffff", intensity: 1, position: [1, 2, 3] as const },
+        { type: "point" as const, color: "#00ff00", intensity: 1.5, position: [4, 5, 6] as const, distance: 12, decay: 1.25 }
       ]
     };
 
@@ -223,8 +233,44 @@ describe("ThreeSceneRenderer", () => {
     const mesh = renderer.scene.children.find((child: any) => child.userData["manimWebDynamic"]) as any;
     const lights = renderer.scene.children.filter((child: any) => child.userData["manimWebLight"]);
     expect(mesh.material.options).toMatchObject({ roughness: 0.1, metalness: 0.9, emissive: "#111111", emissiveIntensity: 0.4, flatShading: true });
-    expect(lights).toHaveLength(2);
+    expect(lights).toHaveLength(3);
     expect(lights[1]?.position.set).toHaveBeenCalledWith(1, 2, 3);
+    expect(lights[2]?.position.set).toHaveBeenCalledWith(4, 5, 6);
+    expect(lights[2]).toMatchObject({ intensity: 1.5, distance: 12, decay: 1.25 });
+  });
+
+  it("uses physical material options and shadow flags for richer surfaces", () => {
+    const renderer = new ThreeSceneRenderer({ width: 320, height: 180 });
+    const surface = new Surface((u, v) => [u, v, 0], [0, 1], [0, 1], {
+      resolution: [1, 1],
+      fill: "#224466",
+      specular: "#ffffff",
+      specular_intensity: 0.7,
+      clearcoat: 0.6,
+      clearcoat_roughness: 0.2,
+      reflectivity: 0.5,
+      ior: 1.4,
+      transmission: 0.25,
+      cast_shadow: true,
+      receive_shadow: true
+    });
+
+    renderer.render(new Scene().add(surface).currentFrame());
+
+    const mesh = renderer.scene.children.find((child: any) => child.userData["manimWebDynamic"]) as any;
+    expect(mesh.material.constructor.name).toBe("MeshPhysicalMaterial");
+    expect(mesh.material.options).toMatchObject({
+      specularColor: "#ffffff",
+      specularIntensity: 0.7,
+      clearcoat: 0.6,
+      clearcoatRoughness: 0.2,
+      reflectivity: 0.5,
+      ior: 1.4,
+      transmission: 0.25,
+      transparent: true
+    });
+    expect(mesh.castShadow).toBe(true);
+    expect(mesh.receiveShadow).toBe(true);
   });
 
   it("renders continuous surface value colors as vertex colors", () => {

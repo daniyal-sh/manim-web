@@ -191,6 +191,16 @@ describe("tips, probability, and code mobjects", () => {
     expect(sampleSpace.getParts()).toHaveLength(2);
     expect(sampleSpace.getPart(1)?.getBoundingBox().height).toBeCloseTo(0.5);
     expect(sampleSpace.getSideBracesAndLabels(["x", "y"]).submobjects).toHaveLength(2);
+
+    const conditional = sampleSpace.dividePartVertically(2, { p_list: [0.2], fill_colors: ["#123456", "#654321"] });
+
+    expect(conditional).toHaveLength(2);
+    expect(sampleSpace.getSubparts(2)).toHaveLength(2);
+    expect(sampleSpace.getSubpart(2, 1)?.fill).toBe("#123456");
+    expect(sampleSpace.getSubpart(2, 1)?.getBoundingBox().width).toBeCloseTo(sampleSpace.getPart(2)!.getBoundingBox().width * 0.2);
+    expect(sampleSpace.dividePartHorizontally(2, [0.5, 0.5])).toHaveLength(2);
+    expect(sampleSpace.getSubparts()).toHaveLength(2);
+    expect(sampleSpace.clearSubdivisions(2).getSubparts()).toHaveLength(0);
   });
 
   it("exposes Manim-like sample space and bar chart helpers", () => {
@@ -240,6 +250,10 @@ describe("tips, probability, and code mobjects", () => {
     expect(sampleSpace.get_horizontal_parts().submobjects).toHaveLength(2);
     expect(sampleSpace.get_part(1)?.fill).toBe("#333333");
     expect(sampleSpace.get_brace_label_groups()).toHaveLength(0);
+    sampleSpace.divide_part_vertically(1, { p_list: [0.5], colors: ["#101010", "#202020"] });
+    expect(sampleSpace.get_subparts(1)).toHaveLength(2);
+    expect(sampleSpace.get_subpart(1, 2)?.fill).toBe("#202020");
+    expect(sampleSpace.clear_subdivisions().get_subparts()).toHaveLength(0);
 
     const rightBraceGroup = sampleSpace.get_top_braces_and_labels(["left", "right"], { label_direction: [1, 0, 0], font_size: 16 });
     const firstBraceLabel = rightBraceGroup.submobjects[0] as BraceLabel;
@@ -263,9 +277,16 @@ describe("tips, probability, and code mobjects", () => {
     expect(chart.get_bar_heights()[1]).toBeCloseTo(1);
     expect(chart.get_bar_centers()).toHaveLength(3);
     expect(chart.get_bar_tops()[1]?.[1]).toBeGreaterThan(chart.get_bar_bottoms()[1]?.[1] ?? 0);
+    expect(chart.get_bar_total()).toBe(7);
+    expect(chart.get_bar_mean()).toBeCloseTo(7 / 3);
+    expect(chart.get_bar_percentages()).toEqual([2 / 7, 4 / 7, 1 / 7]);
+    expect(chart.get_cumulative_bar_values()).toEqual([2, 6, 7]);
+    expect(chart.get_sorted_bar_indices()).toEqual([2, 1, 3]);
+    expect(chart.get_sorted_bar_indices(false)).toEqual([3, 1, 2]);
     expect(chart.get_labels().map((label) => label.text)).toEqual(["A", "B", "C"]);
     expect(chart.get_label_texts()).toEqual(["A", "B", "C"]);
     expect(chart.get_bar_by_label("B")).toBe(chart.get_bar(2));
+    expect(chart.get_bar_rank_by_label("B")).toBe(1);
 
     chart.set_bar_fill(1, "#123456", 0.7).set_bar_opacity(2, 0.4).set_bar_opacities({ 3: 0.2 });
     expect(chart.get_bar(1)?.fill).toBe("#123456");
@@ -304,16 +325,28 @@ describe("tips, probability, and code mobjects", () => {
     expect(code.countLinesContaining("x")).toBe(2);
     expect(code.getLineSpan(2)).toMatchObject({ lineNumber: 2, start: 13, end: 30, text: "  console.log(x);" });
 
-    code.setLineColor(1, "#ff0000").setLineColors({ 2: "#00ff00" }).highlightLineRange(1, 2, "#123456", 0.4);
+    code
+      .setLineColor(1, "#ff0000")
+      .setLineColors({ 2: "#00ff00" })
+      .highlightLineRange(1, 2, "#123456", 0.4)
+      .highlightLineSpan(1, 6, 7, "#ffca28", 0.35)
+      .highlightTextSpan("x", 2, "#83c167", 0.3)
+      .highlightAllTextSpans("const", "#abcdef", 0.2);
 
     expect(code.getLine(1).color).toBe("#ff0000");
     expect(code.getLine(2).color).toBe("#00ff00");
-    expect(code.getHighlightedLines()).toHaveLength(2);
+    expect(code.getHighlightedLines()).toHaveLength(5);
+    expect(code.getHighlightedSpans().map(({ lineNumber, startColumn, endColumn, text }) => ({ lineNumber, startColumn, endColumn, text }))).toEqual([
+      { lineNumber: 1, startColumn: 6, endColumn: 7, text: "x" },
+      { lineNumber: 2, startColumn: 14, endColumn: 15, text: "x" },
+      { lineNumber: 1, startColumn: 0, endColumn: 5, text: "const" }
+    ]);
     expect(code.hasHighlight()).toBe(true);
     expect(code.hasHighlight(2)).toBe(true);
     expect(code.countHighlightedLines(true)).toBe(2);
     expect(code.toRenderCommands().some((command) => command.type === "path" && command.fill === "#123456")).toBe(true);
     expect(code.removeHighlights().getHighlightedLines()).toHaveLength(0);
+    expect(code.getHighlightedSpans()).toHaveLength(0);
   });
 
   it("exposes Python-Manim snake_case code aliases", () => {
@@ -393,8 +426,20 @@ describe("tips, probability, and code mobjects", () => {
     code.highlight_lines([1, 2], "#abcdef", 0.2);
     expect(code.get_highlighted_lines()).toHaveLength(2);
     expect(code.get_highlighted_line_numbers()).toEqual([1, 2]);
-    code.remove_highlights().highlight_line_text("  console.log(x);", "#abcdef", 0.2).highlight_lines_containing("const", "#fedcba", 0.2);
+    code
+      .remove_highlights()
+      .highlight_line_text("  console.log(x);", "#abcdef", 0.2)
+      .highlight_lines_containing("const", "#fedcba", 0.2)
+      .highlight_line_span(2, 2, 9, "#123456", 0.3)
+      .highlight_text_span("x", 1, "#654321", 0.3)
+      .highlight_all_text_spans("x", "#999999", 0.2);
     expect(code.get_highlighted_line_numbers()).toEqual([2, 1]);
+    expect(code.get_highlighted_spans().map(({ lineNumber, text }) => ({ lineNumber, text }))).toEqual([
+      { lineNumber: 2, text: "console" },
+      { lineNumber: 1, text: "x" },
+      { lineNumber: 1, text: "x" },
+      { lineNumber: 2, text: "x" }
+    ]);
   });
 
   it("creates paragraph and markup text helpers", () => {

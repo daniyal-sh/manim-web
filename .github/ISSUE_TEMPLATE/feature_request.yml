@@ -1,0 +1,27 @@
+name: Feature request
+description: Request a ManimCE parity feature or browser-native capability.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should Manim-Web be able to do?
+    validations:
+      required: true
+  - type: textarea
+    id: manimce
+    attributes:
+      label: ManimCE reference
+      description: Link to docs/source or paste a short Python example if this is a parity request.
+  - type: textarea
+    id: browser
+    attributes:
+      label: Browser-native constraints
+      description: Note any constraints around text, rendering, performance, or interactivity.
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed API or behavior
+      render: ts

@@ -80,6 +80,10 @@ describe("numeric mobjects", () => {
       color: "#58c4dd"
     });
     expect(decimal.copy_with_value(2).get_text()).toBe("+2.000...kg");
+    expect(decimal.get_alpha(3, 23)).toBeCloseTo(0.5);
+    expect(decimal.get_clamped_alpha(20, 30)).toBe(0);
+    expect(decimal.set_value_from_alpha(0.25, 0, 40).get_value()).toBe(10);
+    expect(decimal.copy_with_alpha(0.75, 0, 8).get_value()).toBe(6);
 
     const rich = new DecimalNumber(1234.5, {
       num_decimal_places: 2,
@@ -123,6 +127,10 @@ describe("numeric mobjects", () => {
     expect(tracker.clone().get_value()).toBe(7);
     expect(tracker.get_distance_to_value(10)).toBe(3);
     expect(tracker.interpolate_value(11, 0.25)).toBe(8);
+    expect(tracker.get_alpha(3, 11)).toBeCloseTo(0.5);
+    expect(tracker.get_clamped_alpha(8, 12)).toBe(0);
+    expect(tracker.set_value_from_alpha(0.75, 0, 8).get_value()).toBe(6);
+    expect(tracker.copy_with_alpha(0.25, 10, 30).get_value()).toBe(15);
     expect(tracker.is_finite()).toBe(true);
     expect(new ValueTracker(Number.POSITIVE_INFINITY).is_finite()).toBe(false);
     expect(tracker.set_state({ value: 4, finite: true }).get_value()).toBe(4);
@@ -146,6 +154,10 @@ describe("numeric mobjects", () => {
     expect(complex.clone().get_value()).toEqual({ re: 4, im: 2 });
     expect(complex.get_distance_to_value([7, -1])).toEqual({ re: 3, im: -3 });
     expect(complex.interpolate_value([8, 6], 0.25)).toEqual({ re: 5, im: 3 });
+    expect(complex.get_alpha([0, 0], [8, 4])).toBeCloseTo(0.5);
+    expect(complex.get_clamped_alpha({ re: 6, im: 3 }, { re: 8, im: 4 })).toBe(0);
+    expect(complex.set_value_from_alpha(0.25, [0, 0], [8, 4]).get_value()).toEqual({ re: 2, im: 1 });
+    expect(complex.copy_with_alpha(0.75, { re: 0, im: 0 }, { re: 4, im: 8 }).get_value()).toEqual({ re: 3, im: 6 });
     expect(complex.is_finite()).toBe(true);
     expect(new ComplexValueTracker([Number.NaN, 0]).is_finite()).toBe(false);
     expect(complex.set_state({ re: 1, im: -1, magnitude: 0, argument: 0, finite: true }).get_value()).toEqual({ re: 1, im: -1 });

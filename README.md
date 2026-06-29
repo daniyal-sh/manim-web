@@ -1,5 +1,8 @@
 # Manim-Web
 
+[![CI](https://github.com/daniyal-sh/manim-web/actions/workflows/ci.yml/badge.svg)](https://github.com/daniyal-sh/manim-web/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 Manim-Web is a browser-native TypeScript animation engine inspired by [Manim Community Edition](https://www.manim.community/). It keeps the familiar Manim authoring model, such as `Scene`, `Mobject`, `VGroup`, `Animation`, `Transform`, `Create`, `FadeIn`, `MathTex`, and coordinate systems, while rendering live in the browser through web graphics APIs.
 
 The goal is functional parity for educational animations, not pixel-perfect Python Manim output. Browser-native constraints are intentional: no Python runtime, no system LaTeX, no Pango, no FFmpeg CLI, and no server renderer in the core path.
@@ -28,7 +31,7 @@ Not implemented or intentionally out of scope for the browser-native core:
 - FFmpeg CLI integration
 - exact ManimCE pixel parity
 
-See [docs/parity-matrix.md](docs/parity-matrix.md) for the current ManimCE compatibility map and [docs/architecture.md](docs/architecture.md) for the package design.
+See [docs/parity-matrix.md](docs/parity-matrix.md) for the current ManimCE compatibility map, [docs/architecture.md](docs/architecture.md) for the package design, and [ROADMAP.md](ROADMAP.md) for the staged path toward broader parity.
 
 ## Packages
 
@@ -45,6 +48,11 @@ This repository is a pnpm monorepo.
 | `@manim-web/all` | Convenience barrel package. |
 
 ## Quick Start
+
+Prerequisites:
+
+- Node.js 20 or newer
+- pnpm 10 or newer
 
 Install dependencies:
 
@@ -110,6 +118,7 @@ const equation = await createMathTex("\\int_a^b f(x)\\,dx", {
 - Browser-only integrations belong in renderer, text, preview, or export packages.
 - Tests live beside the source files and run through Vitest.
 - The lockfile is committed so contributors get reproducible installs.
+- GitHub CI runs `pnpm run ci` on pushes and pull requests targeting `main`.
 
 ## Contributing
 

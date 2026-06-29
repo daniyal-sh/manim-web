@@ -76,4 +76,40 @@ describe("GenericGraph hierarchy", () => {
     expect(movedTip[0]).toBeCloseTo(3);
     expect(movedTip[1]).toBeCloseTo(1);
   });
+
+  it("computes weighted shortest paths from edge configuration", () => {
+    const graph = new Graph(["s", "a", "b", "t"], [["s", "t"], ["s", "a"], ["a", "b"], ["b", "t"]], {
+      layout: "line",
+      edge_config: {
+        "s->t": { weight: 10 },
+        "s->a": { edge_weight: 2 },
+        "a->b": { edgeWeight: 3 },
+        "b->t": { weight: 1 }
+      }
+    });
+
+    expect(graph.get_shortest_path("s", "t")).toEqual(["s", "t"]);
+    expect(graph.get_weighted_shortest_path("s", "t")).toEqual(["s", "a", "b", "t"]);
+    expect(graph.get_weighted_shortest_path_edges("s", "t")).toEqual([["s", "a"], ["a", "b"], ["b", "t"]]);
+    expect(graph.get_weighted_distance("s", "t")).toBe(6);
+    expect(graph.get_weighted_distance_object("s")).toMatchObject({ s: 0, a: 2, b: 5, t: 6 });
+    expect(graph.get_edge_weight("a", "b")).toBe(3);
+    expect(graph.get_edge_metadata("a", "b")?.weight).toBe(3);
+  });
+
+  it("respects direction and rejects invalid weighted graph edges", () => {
+    const digraph = new DiGraph(["a", "b"], [["a", "b"]], {
+      layout: "line",
+      edge_config: { "a->b": { weight: 4 } }
+    });
+    const invalid = new Graph(["a", "b"], [["a", "b"]], {
+      layout: "line",
+      edge_config: { "a->b": { weight: -1 } }
+    });
+
+    expect(digraph.get_weighted_distance("a", "b")).toBe(4);
+    expect(digraph.get_weighted_distance("b", "a")).toBeUndefined();
+    expect(digraph.get_weighted_distance("b", "a", false)).toBe(4);
+    expect(() => invalid.get_weighted_distance("a", "b")).toThrow("nonnegative");
+  });
 });
